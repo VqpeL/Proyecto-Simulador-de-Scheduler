@@ -41,7 +41,6 @@ void pausar()
 
 void mostrarPendientes(const std::deque<Proceso *> &pendientes)
 {
-    std::cout << "\nProcesos que quedaron pendientes: ";
 
     if (pendientes.empty())
     {
@@ -172,7 +171,7 @@ int main()
 
         Proceso *nuevo = &procesos.back();
 
-        cout << "\nEntra proceso  ";
+        cout << "Entra proceso  ";
         nuevo->mostrar();
         cout << "\n";
 
@@ -191,9 +190,15 @@ int main()
 
         ciclo++;
 
+        cout << "\n";
         // Generar un proceso nuevo en cada ciclo
-        generarProceso();
-
+        if(pendientes.empty()){
+            generarProceso();
+        } else {
+            cout << "\nProceso pendiente a entrar: ";
+            mostrarPendientes(pendientes);
+        }
+        
         // intenta asignar
         if (!pendientes.empty())
         {
@@ -262,6 +267,7 @@ int main()
             buddy->actualizarProcesos(procesos);
         }
 
+        cout << "Lista Round Robin ";
         roundRobin.mostrarCola();
 
         if (algoritmo == 1)
@@ -294,7 +300,12 @@ int main()
     cout << "Procesos atendidos: "
          << procesosTerminados << "\n";
 
+    cout << "\nProceso pendiente a entrar: ";
     mostrarPendientes(pendientes);
+    cout << "\n";
+
+    cout << "Procesos pendientes:";
+    roundRobin.mostrarCola();
     cout << "\n";
 
     cout << "\nEstado final de memoria:\n";
