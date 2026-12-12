@@ -1,4 +1,4 @@
-#include "worstFit.h"
+#include "worstfit.h"
 #include <iostream>
 #include <stdexcept>
 

@@ -1,4 +1,4 @@
-#include "BuddySystem.h"
+#include "buddySystem.h"
 #include <iostream>
 #include <stdexcept>
 
@@ -218,6 +218,11 @@ void BuddySystem::actualizarProcesos(const std::list<Proceso> &listaProcesos)
             }
         }
     }
+}
+
+const std::vector<BloqueBuddy>& BuddySystem::obtenerBloques() const
+{
+    return bloques;
 }
 
 

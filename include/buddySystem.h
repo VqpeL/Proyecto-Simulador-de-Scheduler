@@ -50,6 +50,7 @@ public:
     void actualizarProcesos(const std::list<Proceso> &listaProcesos);
 
     void mostrarMemoria() const;
+    const std::vector<BloqueBuddy>& obtenerBloques() const;
 };
 
 #endif

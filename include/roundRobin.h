@@ -24,8 +24,8 @@ public:
     void agregarProceso(Proceso& proceso);
     ResultadoCiclo ejecutarCiclo();
 
-    void mostrarCola() const;
     bool estaVacia() const;
+    const std::deque<Proceso*>& obtenerCola() const;
 };
 
 #endif

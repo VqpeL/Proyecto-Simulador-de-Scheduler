@@ -12,7 +12,7 @@
 #include "procesos.h"
 #include "firstFit.h"
 #include "buddySystem.h"
-#include "worstFit.h"
+#include "worstfit.h"
 #include "roundRobin.h"
 
 using namespace std;

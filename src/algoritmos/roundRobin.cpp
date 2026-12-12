@@ -1,5 +1,5 @@
+
 #include "roundRobin.h"
-#include <iostream>
 #include <stdexcept>
 
 RoundRobin::RoundRobin(int cuanto)
@@ -11,7 +11,7 @@ RoundRobin::RoundRobin(int cuanto)
     }
 }
 
-void RoundRobin::agregarProceso(Proceso &proceso)
+void RoundRobin::agregarProceso(Proceso& proceso)
 {
     if (proceso.procesoTerminado())
     {
@@ -29,11 +29,8 @@ ResultadoCiclo RoundRobin::ejecutarCiclo()
         throw std::runtime_error("No hay procesos en la cola.");
     }
 
-    Proceso *actual = colaProcesos.front();
+    Proceso* actual = colaProcesos.front();
     colaProcesos.pop_front();
-    std::cout << "Atendiendo proceso ";
-    actual->mostrar();
-    std::cout << "\n";
 
     int consumido = actual->ejecutar(cuantoSistema);
     bool terminado = actual->procesoTerminado();
@@ -41,11 +38,6 @@ ResultadoCiclo RoundRobin::ejecutarCiclo()
     if (!terminado)
     {
         colaProcesos.push_back(actual);
-    }else{
-        std::cout << "Descargando proceso ";
-        actual->mostrar();
-        std::cout << "\n";
-        
     }
 
     ResultadoCiclo resultado;
@@ -58,23 +50,9 @@ ResultadoCiclo RoundRobin::ejecutarCiclo()
     return resultado;
 }
 
-void RoundRobin::mostrarCola() const
+const std::deque<Proceso*>& RoundRobin::obtenerCola() const
 {
-
-    if (colaProcesos.empty())
-    {
-        std::cout << "Vacia";
-    }
-    else
-    {
-        for (const Proceso *proceso : colaProcesos)
-        {
-            proceso->mostrar();
-            std::cout << " ";
-        }
-    }
-
-    std::cout << std::endl;
+    return colaProcesos;
 }
 
 bool RoundRobin::estaVacia() const
