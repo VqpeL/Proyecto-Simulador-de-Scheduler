@@ -119,7 +119,7 @@ namespace
 
         if (!compacto)
         {
-            const char* estado = actual ? "EJECUTANDO" : "EN ESPERA";
+            const char* estado = actual ? "PROXIMO" : "EN ESPERA";
             int bw = (int)c.w(actual ? 124 : 112);
             int bh = (int)c.h(27);
             int bx = (int)(a.x + (a.width - bw) / 2);
@@ -136,43 +136,57 @@ namespace
         }
     }
 
-    void dibujarBloque(const Lienzo& c, float x, float y, float w, float h,
-                       int id, int size, bool libre, int restante)
+void dibujarBloque(const Lienzo& c, float x, float y, float w, float h, int id, int size, bool libre, int restante){
+    Color color = libre ? Color{0, 133, 47, 255} : colorProceso(id);
+    Rectangle r{c.x(x), c.y(y), c.w(w), c.h(h)};
+    DrawRectangleRec(r, color);
+    DrawRectangleLinesEx(r, 1.5f, Color{225, 245, 230, 255});
+
+    // Ajustar el texto para las barras de Buddy System.
+    const bool compacto = h < 64;
+    const int fuente = compacto ? 12 : (w >= 100 ? 16 : 13);
+
+    if (w >= (compacto ? 36 : 65))
     {
-        Color color = libre ? Color{0, 133, 47, 255} : colorProceso(id);
-        Rectangle r{c.x(x), c.y(y), c.w(w), c.h(h)};
-        DrawRectangleRec(r, color);
-        DrawRectangleLinesEx(r, 1.5f, Color{225, 245, 230, 255});
-        if (w >= 65)
+        char linea1[48], linea2[40], linea3[40];
+        snprintf(linea1, sizeof(linea1), "%s", libre ? "Libre" : "");
+
+        if (!libre)
         {
-            char linea1[48], linea2[40], linea3[40];
-            snprintf(linea1, sizeof(linea1), "%s", libre ? "Libre" : "");
-            if (!libre)
-            {
-                if (w >= 100) snprintf(linea1, sizeof(linea1), "P%d", id);
-                else snprintf(linea1, sizeof(linea1), "P%d T:%d", id, restante);
-            }
-            snprintf(linea2, sizeof(linea2), "%d KB", size);
-            int fs = c.font(w >= 100 ? 16 : 13);
-            int w1 = MeasureText(linea1, fs);
-            int w2 = MeasureText(linea2, fs);
-            textoConBorde(c, linea1,
-                          (int)((r.x + (r.width - w1) / 2) / c.sx),
-                          (int)((r.y + c.y(7)) / c.sy), w >= 100 ? 16 : 13, BLANCO);
-            textoConBorde(c, linea2,
-                          (int)((r.x + (r.width - w2) / 2) / c.sx),
-                          (int)((r.y + c.y(29)) / c.sy), w >= 100 ? 16 : 13, BLANCO);
-            if (!libre && w >= 100)
-            {
-                snprintf(linea3, sizeof(linea3), "Restante: %d", restante);
-                int fs3 = c.font(12);
-                int w3 = MeasureText(linea3, fs3);
-                textoConBorde(c, linea3,
-                              (int)((r.x + (r.width - w3) / 2) / c.sx),
-                              (int)((r.y + c.y(49)) / c.sy), 12, BLANCO);
-            }
+            if (w >= 100 || compacto) snprintf(linea1, sizeof(linea1), "P%d", id);
+            else snprintf(linea1, sizeof(linea1), "P%d T:%d", id, restante);
+        }
+
+        snprintf(linea2, sizeof(linea2), "%d KB", size);
+
+        int fs = c.font(fuente);
+        int w1 = MeasureText(linea1, fs);
+        int w2 = MeasureText(linea2, fs);
+
+        // Evitar que el texto salga de los bloques pequenos.
+        if (compacto && (w1 > r.width - 4 || w2 > r.width - 4))
+            return;
+
+        textoConBorde(c, linea1,
+            (int)((r.x + (r.width - w1) / 2) / c.sx),
+            (int)((r.y + c.y(compacto ? 3 : 7)) / c.sy), fuente, BLANCO);
+
+        textoConBorde(c, linea2,
+            (int)((r.x + (r.width - w2) / 2) / c.sx),
+            (int)((r.y + c.y(compacto ? 18 : 29)) / c.sy), fuente, BLANCO);
+
+        if (!libre && w >= 100 && !compacto)
+        {
+            snprintf(linea3, sizeof(linea3), "Restante: %d", restante);
+            int fs3 = c.font(12);
+            int w3 = MeasureText(linea3, fs3);
+
+            textoConBorde(c, linea3,
+                (int)((r.x + (r.width - w3) / 2) / c.sx),
+                (int)((r.y + c.y(49)) / c.sy), 12, BLANCO);
         }
     }
+}
 
     const char* nombreEvento(const std::string& tipo)
     {
@@ -266,6 +280,11 @@ void Interfaz::dibujarEjecucion()
 
     const auto& cola = simulador->obtenerColaRoundRobin();
     const ResultadoCiclo& ultimo = simulador->obtenerUltimoResultado();
+    // Mostrar el ultimo proceso atendido
+    if (simulador->hayUltimoResultado()){
+        snprintf(buf, sizeof(buf), "Ultimo: P%d | Uso: %d", ultimo.idProceso, ultimo.tiempoConsumido);
+        texto(c, buf, 595, 211, 15, VERDE);
+    }
 
     // La cola conserva el orden Round Robin y se desplaza horizontalmente.
     const Rectangle viewportCola{
@@ -273,7 +292,7 @@ void Interfaz::dibujarEjecucion()
     };
     Vector2 mouse = GetMousePosition();
     if (CheckCollisionPointRec(mouse, viewportCola))
-        scrollCola -= GetMouseWheelMove() * c.w(95);
+        scrollCola -= GetMouseWheelMove() * 95.0f;
 
     const float anchoTarjetaRR = 208.0f;
     const float pasoTarjetaRR = 270.0f;
@@ -288,10 +307,8 @@ void Interfaz::dibujarEjecucion()
     int indiceRR = 0;
     for (const Proceso* proceso : cola)
     {
-        const float cardX = 99.0f + indiceRR * pasoTarjetaRR - scrollCola;
-        tarjetaProceso(c, {cardX, 246, anchoTarjetaRR, 128}, *proceso,
-                       simulador->hayUltimoResultado() &&
-                       proceso->getId() == ultimo.idProceso);
+        const float cardX = 99.0f + indiceRR * pasoTarjetaRR - scrollCola;  
+        tarjetaProceso(c, {cardX, 246, anchoTarjetaRR, 128}, *proceso, indiceRR == 0);
         if (indiceRR > 0)
             texto(c, ">", cardX - 31.0f, 288, 34, BLANCO);
         ++indiceRR;
@@ -361,23 +378,41 @@ void Interfaz::dibujarEjecucion()
                          0.3f, 8, PANEL_INTERNO);
     texto(c, buf, 1420, 416, 16, BLANCO);
 
-    const float mx = 76, my = 453, mw = 1506, mh = 64;
-    const int total = simulador->getMemoriaMB() * 1024;
+        const bool esBuddy = simulador->getAlgoritmo() == AlgoritmoMemoria::BuddySystem;
+        const float mx = esBuddy ? 190 : 76;
+        const float my = 450;
+        const float mw = esBuddy ? 1392 : 1506;
+        const float mh = esBuddy ? 36 : 64;
+
+        // Identificar ambas representaciones de Buddy System
+        if (esBuddy){
+            texto(c, "Bloques", 55, 460, 16, SECUNDARIO);
+            texto(c, "Procesos", 55, 498, 16, SECUNDARIO);
+        }    const int total = simulador->getMemoriaMB() * 1024;
+
     float cursor = mx;
     int ocupados = 0, libres = 0, memoriaLibre = 0;
 
-    auto renderBloques = [&](const auto& bloques, auto inicio, auto tamano,
-                             auto id, auto libre, auto restante)
+   auto renderBloques = [&](const auto& bloques, auto inicio, auto tamano,
+                         auto id, auto libre, auto restante, auto tamanoReal)
     {
         for (const auto& b : bloques)
         {
             const int size = tamano(b);
             const bool isFree = libre(b);
             const int pid = id(b);
-            const float bw = mw * ((float)size / (float)total);
-            dibujarBloque(c, cursor, my, bw, mh, pid, size, isFree,
-                          isFree ? 0 : restante(b));
+            // Separacion central  de Buddy System
+            const float separacion = (esBuddy && bloques.size() > 1) ? 18.0f : 0.0f;
+            const float bw = (mw - separacion) * ((float)size / total);
+            if (inicio(b) == total / 2)
+                cursor += separacion;
+
+            dibujarBloque(c, cursor, my, bw, mh, pid, size, isFree, isFree ? 0 : restante(b));
+             // Barra del tamano real de los procesos
+            if (esBuddy)
+            dibujarBloque(c, cursor, my + 38, bw, mh, pid, isFree ? size : tamanoReal(b), isFree, isFree ? 0 : restante(b));
             cursor += bw;
+
             if (isFree) { ++libres; memoriaLibre += size; }
             else ++ocupados;
         }
@@ -391,7 +426,8 @@ void Interfaz::dibujarEjecucion()
             [](const auto& b){ return b.tamano; },
             [](const auto& b){ return b.proceso ? b.proceso->getId() : -1; },
             [](const auto& b){ return b.proceso == nullptr; },
-            [](const auto& b){ return b.proceso ? b.proceso->getcuantoRestante() : 0; });
+            [](const auto& b){ return b.proceso ? b.proceso->getcuantoRestante() : 0; },
+            [](const auto& b){ return b.tamano; }); 
     }
     else if (simulador->getAlgoritmo() == AlgoritmoMemoria::WorstFit)
     {
@@ -401,7 +437,8 @@ void Interfaz::dibujarEjecucion()
             [](const auto& b){ return b.tamano; },
             [](const auto& b){ return b.proceso ? b.proceso->getId() : -1; },
             [](const auto& b){ return b.proceso == nullptr; },
-            [](const auto& b){ return b.proceso ? b.proceso->getcuantoRestante() : 0; });
+            [](const auto& b){ return b.proceso ? b.proceso->getcuantoRestante() : 0; },
+            [](const auto& b){ return b.tamano; });
     }
     else
     {
@@ -411,7 +448,8 @@ void Interfaz::dibujarEjecucion()
             [](const auto& b){ return b.getTamano(); },
             [](const auto& b){ return b.getIdProceso(); },
             [](const auto& b){ return b.estaLibre(); },
-            [](const auto& b){ return b.getProceso().getcuantoRestante(); });
+            [](const auto& b){ return b.getProceso().getcuantoRestante(); },
+            [](const auto& b){ return b.getProceso().getTamano(); });
     }
 
     DrawRectangleRounded(Rectangle{c.x(82), c.y(531), c.w(18), c.h(18)},
@@ -453,8 +491,8 @@ void Interfaz::dibujarEjecucion()
         const float desplazamiento = GetMouseWheelMove();
         if (desplazamiento != 0.0f)
         {
-            scrollRegistro -= desplazamiento * c.h(42);
-            registroMovidoManualmente = true;
+            scrollRegistro -= desplazamiento * 42.0f;
+            registroMovidoManualmente = scrollRegistro < maxScrollLog;
         }
     }
 
@@ -471,13 +509,11 @@ void Interfaz::dibujarEjecucion()
     BeginScissorMode((int)viewportLog.x, (int)viewportLog.y,
                      (int)viewportLog.width, (int)viewportLog.height);
 
-    for (int i = 0; i < (int)eventos.size(); ++i)
-    {
+    for (int i = (int)(scrollRegistro / altoFila); i < (int)eventos.size(); ++i){
         const Evento& e = eventos[(size_t)i];
         const float rowY = logY + i * altoFila - scrollRegistro;
-
-        if (rowY + altoFila < logY || rowY > logY + logH)
-            continue;
+        if (rowY > logY + logH)
+            break;
 
         DrawLine((int)c.x(50), (int)c.y(rowY + 34),
                  (int)c.x(1008), (int)c.y(rowY + 34),
@@ -535,41 +571,88 @@ void Interfaz::dibujarEjecucion()
 
     // Barra inferior y controles
     panel(c, {30, 847, 1588, 73});
+    GuiSetStyle(DEFAULT, TEXT_SIZE, c.font(15));   
 
-    Rectangle next{c.x(71), c.y(860), c.w(234), c.h(48)};
-    Rectangle pause{c.x(324), c.y(860), c.w(165), c.h(48)};
-    Rectangle stop{c.x(508), c.y(860), c.w(167), c.h(48)};
+    Rectangle next{c.x(48), c.y(860), c.w(145), c.h(48)};
+    Rectangle pause{c.x(203), c.y(860), c.w(165), c.h(48)};
+    Rectangle stop{c.x(378), c.y(860), c.w(155), c.h(48)};
+    Rectangle menos{c.x(543), c.y(860), c.w(45), c.h(48)};
+    Rectangle mas{c.x(738), c.y(860), c.w(45), c.h(48)};
 
-    // Los atajos de teclado ejecutan exactamente las mismas acciones que los botones.
-    const bool avanzar = GuiButton(next, "[N] Siguiente ciclo") || IsKeyPressed(KEY_N);
-    const bool alternarPausa = GuiButton(
-        pause, simulacionPausada ? "[P] Reanudar" : "[P] Pausar") ||
-        IsKeyPressed(KEY_P);
+    // Botones y atajos de teclado
+    const bool avanzar = GuiButton(next, "[N] Un ciclo") || IsKeyPressed(KEY_N);
+    const bool alternarPausa = GuiButton(pause, simulacionPausada ? "[P] Reanudar" : "[P] Pausar") || IsKeyPressed(KEY_P);
     const bool detener = GuiButton(stop, "[S] Detener") || IsKeyPressed(KEY_S);
 
-    if (avanzar && !simulacionPausada)
-        simulador->ejecutarCiclo();
+    // Velocidades disponibles (ciclos por segundo)
+    const float velocidades[] = {1.0f, 2.0f, 4.0f, 8.0f};
+    const bool bajar = GuiButton(menos, "-");
+    const bool subir = GuiButton(mas, "+");
 
-    if (alternarPausa)
-        simulacionPausada = !simulacionPausada;
-
-    if (detener)
-    {
-        simulador->detener();
-        simulacionPausada = false;
-        pantallaActual = Pantalla::Resultados;
+    // Disminuir velocidad
+    if (bajar && nivelVelocidad > 0){
+        nivelVelocidad--;
+        tiempoAcumulado = 0.0f;
     }
 
-    DrawLine((int)c.x(793), (int)c.y(860), (int)c.x(793), (int)c.y(907), BORDE);
+    // Aumentar velocidad
+    if (subir && nivelVelocidad < 3){
+        nivelVelocidad++;
+        tiempoAcumulado = 0.0f;
+    }
 
-    texto(c, "Procesos Atendidos", 900, 864, 16, SECUNDARIO);
+    // Mostrar velocidad actual
+    texto(c, "Velocidad", 593, 860, 14, SECUNDARIO);
+    snprintf(buf, sizeof(buf), "%.2g ciclos/s", velocidades[nivelVelocidad]);
+    texto(c, buf, 593, 884, 17, BLANCO);
+
+    // Detener la simulacion
+    if (detener){
+        simulador->detener();
+        simulacionPausada = false;
+        tiempoAcumulado = 0.0f;
+        pantallaActual = Pantalla::Resultados;
+        return;
+    }
+
+    // Pausar o reanudar
+    if (alternarPausa){
+        simulacionPausada = !simulacionPausada;
+        tiempoAcumulado = 0.0f;
+    }
+
+    // Avanzar manualmente un ciclo
+    if (avanzar){
+        simulador->ejecutarCiclo();
+        tiempoAcumulado = 0.0f;
+    }
+
+    // Ejecucion automatica
+    else if (!simulacionPausada && !alternarPausa && !bajar && !subir){
+        tiempoAcumulado += GetFrameTime();
+        const float intervalo = 1.0f / velocidades[nivelVelocidad];
+
+        if (tiempoAcumulado >= intervalo){
+            simulador->ejecutarCiclo();
+            tiempoAcumulado -= intervalo;
+
+            // Limitar el tiempo acumulado
+            if (tiempoAcumulado > intervalo)
+                tiempoAcumulado = intervalo;
+        }
+    }
+
+    // Estadisticas durante la simulacion
+    DrawLine((int)c.x(793), (int)c.y(860), (int)c.x(793), (int)c.y(907), BORDE);
+    texto(c, "Procesos Admitidos", 900, 864, 16, SECUNDARIO);
     snprintf(buf, sizeof(buf), "%d", simulador->getProcesosAdmitidos());
     texto(c, buf, 900, 884, 24, BLANCO);
-    DrawLine((int)c.x(1074), (int)c.y(860), (int)c.x(1074), (int)c.y(907), BORDE);
 
+    DrawLine((int)c.x(1074), (int)c.y(860), (int)c.x(1074), (int)c.y(907), BORDE);
     texto(c, "Procesos Completados", 1155, 864, 16, SECUNDARIO);
     snprintf(buf, sizeof(buf), "%d", simulador->getProcesosTerminados());
     texto(c, buf, 1155, 884, 24, BLANCO);
+
     DrawLine((int)c.x(1356), (int)c.y(860), (int)c.x(1356), (int)c.y(907), BORDE);
 
     texto(c, "Ciclos Ejecutados", 1435, 864, 16, SECUNDARIO);

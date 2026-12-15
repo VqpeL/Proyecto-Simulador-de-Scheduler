@@ -115,6 +115,12 @@ void Interfaz::dibujarConfiguracion()
                 mensaje = "Configuracion creada correctamente.";
                 configuracionCreada = true;
                 simulacionPausada = false;
+                nivelVelocidad = 0;
+                tiempoAcumulado = 0.0f;
+                scrollRegistro = 0.0f;
+                scrollCola = 0.0f;
+                registroMovidoManualmente = false;
+                cantidadEventosAnterior = 0;
                 pantallaActual = Pantalla::Ejecucion;
             }
             catch (const std::exception& e)

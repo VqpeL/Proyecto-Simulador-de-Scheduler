@@ -50,6 +50,8 @@ private:
 
     bool configuracionCreada = false;
     bool simulacionPausada = false;
+    int nivelVelocidad = 0;
+    float tiempoAcumulado = 0.0f;
     float scrollRegistro = 0.0f;
     bool registroMovidoManualmente = false;
     int cantidadEventosAnterior = 0;
